@@ -1,0 +1,1 @@
+Opraveno: u některých audioknih v MP3 přehrávaných ze serveru za Cloudflare nemuselo jít posunout pozici. Připomínky: hello@own.audio

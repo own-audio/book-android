@@ -1,0 +1,1 @@
+Fixed: moving the position could do nothing in some MP3 audiobooks streamed from a server behind Cloudflare. Feedback: hello@own.audio
