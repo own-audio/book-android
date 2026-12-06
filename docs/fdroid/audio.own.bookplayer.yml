@@ -18,7 +18,7 @@ Binaries: https://github.com/own-audio/book-android/releases/download/v%v/audio.
 Builds:
   - versionName: 1.0.4
     versionCode: 10004
-    commit: TO_FILL_AFTER_TAG
+    commit: 065446d1b7ae7ff667b8f256f8ca0aa65477b4f8
     subdir: app
     gradle:
       - foss
