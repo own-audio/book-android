@@ -73,4 +73,16 @@
     <string name="narrating_chapter">Narrating · chapter %1$d of %2$d</string>
     <string name="narration_done">Done · %1$s</string>
     <string name="narration_failed">The narration failed.</string>
+
+    <!-- Home: an empty own.audio library says how books get in. -->
+    <string name="add_your_audiobooks">Add Your Audiobooks</string>
+    <string name="add_books_intro">own.audio has no books of its own: you listen to your own audiobooks. Upload them once and they play on all your devices, where you left off.</string>
+    <string name="upload_from_this_phone">Upload from This Phone</string>
+    <string name="upload_from_this_tablet">Upload from This Tablet</string>
+    <string name="add_books_footnote">One book at a time: its audio files or its folder, from your files. The title and author are filled in from the files.</string>
+    <string name="or_from_a_computer">Or from a computer</string>
+    <string name="add_books_from_computer">Open %1$s in a browser, sign in with this account, and under Audiobooks choose Add.</string>
+    <string name="open_web_app">Open %1$s</string>
+    <string name="send_link">Send Link</string>
+    <string name="upload_an_audiobook">Upload an Audiobook</string>
 </resources>

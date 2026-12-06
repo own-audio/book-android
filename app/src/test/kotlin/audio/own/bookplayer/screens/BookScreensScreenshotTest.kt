@@ -97,6 +97,24 @@ class BookScreensScreenshotTest {
         MiniPlayer(playing, onOpen = {}, onToggle = {}, onSkipForward = {})
     }
 
+    private val addBooks = audio.own.bookplayer.home.AddBooksOffer("https://app.own.audio", canImport = true, canNarrate = false, onImport = {}, onNarrate = {})
+
+    /** An empty own.audio library: the card that says how books get in. */
+    @Composable
+    private fun EmptyHome() = HomeContent(
+        serverId = "s1", serverName = "own.audio", state = HomeState(Load.Loaded(emptyList())),
+        offline = false, onRetry = {}, onRefresh = {}, onPlay = {}, onOpenBook = {}, onOpenSeries = {}, onOpenAuthor = {},
+        hour = 9, addBooks = addBooks,
+    )
+
+    /** A library with books where the account may import: Upload an Audiobook under the greeting. */
+    @Composable
+    private fun HomeWithUpload() = HomeContent(
+        serverId = "s1", serverName = "own.audio", state = HomeState(Load.Loaded(shelves), Samples.progress, setOf("b2")),
+        offline = false, onRetry = {}, onRefresh = {}, onPlay = {}, onOpenBook = {}, onOpenSeries = {}, onOpenAuthor = {},
+        hour = 9, addBooks = addBooks,
+    )
+
     @Composable
     private fun Library(grid: Boolean) = BooksListContent(
         title = "Library", serverId = "s1",
@@ -121,6 +139,13 @@ class BookScreensScreenshotTest {
     @Test fun homeDark() = shoot("home_dark", true) { Home() }
     @Test @Config(qualifiers = "+cs") fun homeCzech() = shoot("home_cs", false) { Home() }
     @Test @Config(fontScale = 2f) fun homeLargestText() = shoot("home_font200", false) { Home() }
+    @Test fun homeAddBooksLight() = shoot("home_add_books_light", false) { EmptyHome() }
+    @Test fun homeAddBooksDark() = shoot("home_add_books_dark", true) { EmptyHome() }
+    @Test @Config(qualifiers = "+cs") fun homeAddBooksCzech() = shoot("home_add_books_cs", false) { EmptyHome() }
+    @Test @Config(fontScale = 2f) fun homeAddBooksLargestText() = shoot("home_add_books_font200", false) { EmptyHome() }
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi") fun homeAddBooksTablet() = shoot("home_add_books_tablet", false) { EmptyHome() }
+    @Test fun homeUploadLight() = shoot("home_upload_light", false) { HomeWithUpload() }
+    @Test @Config(qualifiers = "+cs") fun homeUploadCzech() = shoot("home_upload_cs", false) { HomeWithUpload() }
 
     @Test fun libraryGridLight() = shoot("library_grid_light", false) { Library(true) }
     @Test fun libraryGridDark() = shoot("library_grid_dark", true) { Library(true) }

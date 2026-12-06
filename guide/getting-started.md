@@ -22,7 +22,8 @@ your own.
 
 ### No server? Use own.audio
 
-The card at the top is for someone without a server. own.audio keeps your audiobooks for you.
+The card at the top is for someone without a server. own.audio has no books of its own: you
+upload your audiobooks, from this phone or a computer, and listen everywhere.
 
 - **Create an own.audio Account**: fill in **Your Name**, **Email** and a **Password** of at
   least 12 characters (a few words are fine), then tap **Create Account**. The app signs in to

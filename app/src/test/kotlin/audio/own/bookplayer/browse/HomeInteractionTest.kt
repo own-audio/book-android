@@ -3,10 +3,13 @@ package audio.own.bookplayer.browse
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import audio.own.book.library.Book
 import audio.own.bookplayer.app.Load
+import audio.own.bookplayer.home.AddBooksOffer
 import audio.own.bookplayer.home.HomeContent
 import audio.own.bookplayer.home.HomeState
 import audio.own.bookplayer.player.MiniPlayer
@@ -55,5 +58,67 @@ class HomeInteractionTest {
         assertEquals(1, skips)
         assertEquals(0, toggles)
         assertEquals(1, opens)
+    }
+
+    private fun offer(canImport: Boolean, canNarrate: Boolean, imports: MutableList<String>) = AddBooksOffer(
+        webAddress = "https://app.own.audio", canImport = canImport, canNarrate = canNarrate,
+        onImport = { imports += "import" }, onNarrate = { imports += "narrate" },
+    )
+
+    @Test
+    fun anEmptyOwnAudioLibraryShowsHowToAddBooks() {
+        val asked = mutableListOf<String>()
+        compose.setContent {
+            HomeContent(
+                "s1", "own.audio", HomeState(Load.Loaded(emptyList())), offline = false, onRetry = {}, onRefresh = {},
+                onPlay = {}, onOpenBook = {}, onOpenSeries = {}, onOpenAuthor = {}, addBooks = offer(canImport = true, canNarrate = true, asked),
+            )
+        }
+        compose.onNodeWithText("Add Your Audiobooks").assertExists()
+        compose.onNodeWithText("No Books Yet").assertDoesNotExist()
+        compose.onNodeWithTag("home.import").assertDoesNotExist()
+        compose.onNodeWithText("Open app.own.audio in a browser, sign in with this account, and under Audiobooks choose Add.").assertExists()
+        compose.onNodeWithTag("addBooks.import").performClick()
+        compose.onNodeWithTag("addBooks.narrate").performClick()
+        assertEquals(listOf("import", "narrate"), asked)
+    }
+
+    @Test
+    fun withoutTheRightToUploadTheGuidesButtonIsOffAndNarrationHidden() {
+        compose.setContent {
+            HomeContent(
+                "s1", "own.audio", HomeState(Load.Loaded(emptyList())), offline = false, onRetry = {}, onRefresh = {},
+                onPlay = {}, onOpenBook = {}, onOpenSeries = {}, onOpenAuthor = {}, addBooks = offer(canImport = false, canNarrate = false, mutableListOf()),
+            )
+        }
+        compose.onNodeWithTag("addBooks.import").assertIsNotEnabled()
+        compose.onNodeWithTag("addBooks.narrate").assertDoesNotExist()
+    }
+
+    @Test
+    fun anotherServersEmptyLibraryKeepsThePlainEmptyState() {
+        compose.setContent {
+            HomeContent(
+                "s1", "Shelf", HomeState(Load.Loaded(emptyList())), offline = false, onRetry = {}, onRefresh = {},
+                onPlay = {}, onOpenBook = {}, onOpenSeries = {}, onOpenAuthor = {},
+            )
+        }
+        compose.onNodeWithText("No Books Yet").assertExists()
+        compose.onNodeWithText("Add Your Audiobooks").assertDoesNotExist()
+    }
+
+    @Test
+    fun withBooksUploadAnAudiobookStaysUnderTheGreeting() {
+        val shelves = runBlocking { FakeBookSource().shelves().filterNot { it.isEmpty } }
+        val asked = mutableListOf<String>()
+        compose.setContent {
+            HomeContent(
+                "s1", "own.audio", HomeState(Load.Loaded(shelves)), offline = false, onRetry = {}, onRefresh = {},
+                onPlay = {}, onOpenBook = {}, onOpenSeries = {}, onOpenAuthor = {}, addBooks = offer(canImport = true, canNarrate = false, asked),
+            )
+        }
+        compose.onNodeWithText("Add Your Audiobooks").assertDoesNotExist()
+        compose.onNodeWithText("Upload an Audiobook").performClick()
+        assertEquals(listOf("import"), asked)
     }
 }

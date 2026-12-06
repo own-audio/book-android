@@ -7,7 +7,7 @@
     <string name="placeholder_coming">Tahle obrazovka se ještě staví.</string>
     <!-- B5: the books app's own wording. -->
     <string name="onboarding_tagline">Vaše audioknihy z vašeho vlastního serveru.</string>
-    <string name="onboarding_no_server_text">own.audio vaše audioknihy uchová za vás. Jednou je nahrajte a poslouchejte je tady.</string>
+    <string name="onboarding_no_server_text">own.audio nemá žádné vlastní knihy: nahrajete své audioknihy z tohoto zařízení nebo z počítače a posloucháte je všude.</string>
     <string name="onboarding_demo_footnote">Volně dostupné knihy na sdíleném serveru own.audio, bez účtu.</string>
     <string name="onboarding_note_sign_in">Přihlášení zůstává zašifrované v tomto zařízení; oba druhy serverů vydávají tokeny a heslo se neukládá.</string>
     <string name="onboarding_note_accounts">own.audio: e-mail a heslo vašeho účtu. Audiobookshelf: vaše uživatelské jméno a heslo.</string>

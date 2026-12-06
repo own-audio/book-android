@@ -69,6 +69,8 @@ import audio.own.bookplayer.browse.SeriesListContent
 import audio.own.bookplayer.browse.sectionsFor
 import audio.own.bookplayer.home.HomeContent
 import audio.own.bookplayer.home.HomeViewModel
+import audio.own.bookplayer.home.AddBooksOffer
+import audio.own.bookplayer.home.ownAudioWebAddress
 import audio.own.bookplayer.library.ActiveLibrary
 import audio.own.bookplayer.playback.PlaybackUi
 import audio.own.bookplayer.search.SearchContent
@@ -261,6 +263,9 @@ private fun TabHost(
                     ReloadOnPause(playback.isPlaying) { vm.reload(quietly = true) }
                     LaunchedEffect(offline) { vm.reload(quietly = true) }
                     LaunchedEffect(vm) { container.playbackModel.progressChanged.collect { vm.reload(quietly = true) } }
+                    // An import or a narration finished and the catalogue has the book now.
+                    LaunchedEffect(vm, serverId) { container.libraryGrew.collect { if (it == serverId) vm.reload(quietly = true) } }
+                    val addBooks = homeAddBooks(container, library, offline, onAddBook)
                     Scaffold(topBar = { HomeTopBar(servers.servers, servers.activeId, offlineMode, onSelectServer, onOfflineMode, onSettings) }) { inner ->
                         HomeContent(
                             serverId = serverId,
@@ -274,6 +279,7 @@ private fun TabHost(
                             onOpenSeries = { go.series(it.id, it.name) },
                             onOpenAuthor = { go.author(it.id, it.name) },
                             modifier = Modifier.padding(inner),
+                            addBooks = addBooks,
                         )
                     }
                 }
@@ -452,6 +458,22 @@ private fun AddBookAction(container: AppContainer, library: ActiveLibrary, offli
     if (offline) return
     val mine = rights[library.serverId] ?: return
     AddBookButton(mine, onImport = { onAddBook(library.serverId, false) }, onNarrate = { onAddBook(library.serverId, true) })
+}
+
+/** Adding books from Home, on own.audio servers only; the rights are asked as the Library's + asks them. */
+@Composable
+private fun homeAddBooks(container: AppContainer, library: ActiveLibrary, offline: Boolean, onAddBook: (String, Boolean) -> Unit): AddBooksOffer? {
+    if (library.kind != audio.own.bookplayer.servers.ServerKinds.OWN_AUDIO || library.source !is audio.own.book.library.BookUploader) return null
+    val rights by container.addBookRights.rights.collectAsStateWithLifecycle()
+    LaunchedEffect(library.serverId, offline) { if (!offline) container.addBookRights.refresh(library.serverId) }
+    val mine = rights[library.serverId] ?: audio.own.bookplayer.imports.AddBookRights()
+    return AddBooksOffer(
+        webAddress = ownAudioWebAddress(library.record.host),
+        canImport = mine.canImport,
+        canNarrate = mine.canNarrate,
+        onImport = { onAddBook(library.serverId, false) },
+        onNarrate = { onAddBook(library.serverId, true) },
+    )
 }
 
 @Composable

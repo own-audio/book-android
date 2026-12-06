@@ -144,6 +144,7 @@ fun HomeContent(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     hour: Int = LocalTime.now().hour,
+    addBooks: AddBooksOffer? = null,
 ) {
     val palette = LocalPalette.current
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
@@ -162,14 +163,20 @@ fun HomeContent(
                     )
                 }
             }
+            if (addBooks != null && showsUploadButton(state.shelves, offline, addBooks.canImport)) {
+                // Adding a book stays in sight once the library has some, not only on the empty card.
+                item { UploadAudiobookButton(addBooks.onImport, Modifier.padding(horizontal = Tokens.Spacing.screenEdge)) }
+            }
             item {
                 LoadStateView(state.shelves.forView(), onRetry = onRetry, modifier = Modifier.fillMaxWidth().padding(top = 48.dp)) { shelves ->
                     Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xl)) {
                         if (shelves.isEmpty()) {
-                            Box(Modifier.fillMaxWidth().padding(top = 48.dp)) {
-                                if (offline) {
+                            when (homeEmpty(offline, ownAudio = addBooks != null)) {
+                                HomeEmpty.NOTHING_DOWNLOADED -> Box(Modifier.fillMaxWidth().padding(top = 48.dp)) {
                                     EmptyState(Icons.Filled.WifiOff, stringResource(R.string.nothing_downloaded), stringResource(R.string.nothing_downloaded_offline))
-                                } else {
+                                }
+                                HomeEmpty.ADD_BOOKS -> AddBooksGuide(addBooks!!, Modifier.padding(horizontal = Tokens.Spacing.screenEdge))
+                                HomeEmpty.NO_BOOKS -> Box(Modifier.fillMaxWidth().padding(top = 48.dp)) {
                                     EmptyState(Icons.AutoMirrored.Filled.LibraryBooks, stringResource(R.string.no_books_yet), stringResource(R.string.library_empty_server))
                                 }
                             }

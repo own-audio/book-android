@@ -39,6 +39,24 @@ Pull down to reload the shelves.
 When the app is offline, Home shows only what is on this phone: **Continue Listening** with
 the downloaded books you have started, and **On This Device** with every downloaded book.
 
+## An empty own.audio library
+
+own.audio has no books of its own. Until you have uploaded one, Home shows **Add Your
+Audiobooks** instead of the shelves:
+
+![Add Your Audiobooks on an empty own.audio library](images/home_add_books_light.png){: width="300"}
+
+- **Upload from This Phone** (or **Tablet**) opens [Import](importing.md): pick one book's
+  audio files, or its folder, from your files. The button is greyed out if your family's admin
+  hasn't allowed you to add books.
+- **Narrate an Ebook…**, if your server offers narration.
+- **Or from a computer**: **Open** takes you to your server's web app (app.own.audio on the
+  hosted service), where **Audiobooks → Add** uploads books; **Send Link** sends that address to
+  your computer, by email or any other app.
+
+Once there are books, an **Upload an Audiobook** button stays under the greeting. When an
+upload finishes, Home reloads and the new book is on its shelves.
+
 ## The buttons at the top
 
 - **Server menu**: appears when you have more than one server, or an Audiobookshelf account

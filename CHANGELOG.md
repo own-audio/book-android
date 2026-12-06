@@ -5,6 +5,8 @@ All notable changes to own.audio Books for Android. The format follows
 
 ## [Unreleased]
 
+- An empty own.audio library now says how books get in: own.audio has none of its own. Home shows **Add Your Audiobooks** with **Upload from This Phone/Tablet** (the Import screen, off where the account may not upload), **Narrate an Ebook…** where the server offers it, and the web app (app.own.audio on the hosted service, the server's own address otherwise) with **Open** and **Send Link** to its `/audiobooks/upload` page. With books, **Upload an Audiobook** stays under the greeting. Home reloads when an import or a narration finishes. The welcome screen says the same in one line. English and Czech; as book-ios 1.0.5.
+
 ## [1.0.3] - 2026-12-01
 
 - Seeking works in MP3s without a seek table streamed from a server behind Cloudflare. Cloudflare leaves the file's length out of a plain answer, and without it the player refused to move the position: the thumb jumped back. Streams now start with a `Range: bytes=0-` request, whose answer has the length. A book partly in the listening cache from before may need to play on past the cached part once first.

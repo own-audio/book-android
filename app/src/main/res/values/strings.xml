@@ -7,7 +7,7 @@
     <string name="placeholder_coming">This screen is still being built.</string>
     <!-- B5: the books app's own wording. -->
     <string name="onboarding_tagline">Your audiobooks, from your own server.</string>
-    <string name="onboarding_no_server_text">own.audio keeps your audiobooks for you. Upload them once and listen here.</string>
+    <string name="onboarding_no_server_text">own.audio has no books of its own: you upload your audiobooks, from this device or a computer, and listen everywhere.</string>
     <string name="onboarding_demo_footnote">Public-domain books on a shared own.audio server, no account needed.</string>
     <string name="onboarding_note_sign_in">Your sign-in stays on this device, encrypted; both kinds of server hand out tokens, and the password is not kept.</string>
     <string name="onboarding_note_accounts">own.audio: your account\'s email and password. Audiobookshelf: your user name and password.</string>

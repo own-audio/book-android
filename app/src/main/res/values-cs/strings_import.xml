@@ -75,4 +75,16 @@
     <string name="narrating_chapter">Namlouvá se · kapitola %1$d z %2$d</string>
     <string name="narration_done">Hotovo · %1$s</string>
     <string name="narration_failed">Namlouvání se nezdařilo.</string>
+
+    <!-- Home: an empty own.audio library says how books get in. -->
+    <string name="add_your_audiobooks">Přidejte své audioknihy</string>
+    <string name="add_books_intro">own.audio nemá žádné vlastní knihy: posloucháte své vlastní audioknihy. Nahrajte je jednou a hrají na všech vašich zařízeních, tam, kde jste skončili.</string>
+    <string name="upload_from_this_phone">Nahrát z tohoto telefonu</string>
+    <string name="upload_from_this_tablet">Nahrát z tohoto tabletu</string>
+    <string name="add_books_footnote">Jedna kniha po druhé: její zvukové soubory nebo složka z vašich souborů. Název a autora doplní aplikace ze souborů.</string>
+    <string name="or_from_a_computer">Nebo z počítače</string>
+    <string name="add_books_from_computer">Otevřete %1$s v prohlížeči, přihlaste se tímto účtem a v Audioknihách zvolte Přidat.</string>
+    <string name="open_web_app">Otevřít %1$s</string>
+    <string name="send_link">Poslat odkaz</string>
+    <string name="upload_an_audiobook">Nahrát audioknihu</string>
 </resources>
