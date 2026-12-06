@@ -16,9 +16,9 @@ Repo: https://github.com/own-audio/book-android.git
 Binaries: https://github.com/own-audio/book-android/releases/download/v%v/audio.own.bookplayer-v%v-foss.apk
 
 Builds:
-  - versionName: 1.0.3
-    versionCode: 10003
-    commit: 39fdec7cc164d7ef0c6984a6e32627da88db1c64
+  - versionName: 1.0.4
+    versionCode: 10004
+    commit: TO_FILL_AFTER_TAG
     subdir: app
     gradle:
       - foss
@@ -28,5 +28,5 @@ AllowedAPKSigningKeys: 3daab21cfdd4f4b946da63fe259e20f1a2be2671ffe055e62c49268d4
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
 UpdateCheckData: gradle.properties|app\.versionCode=(\d+)|.|app\.versionName=([\d.]+)
-CurrentVersion: 1.0.3
-CurrentVersionCode: 10003
+CurrentVersion: 1.0.4
+CurrentVersionCode: 10004

@@ -5,6 +5,8 @@ All notable changes to own.audio Books for Android. The format follows
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-06
+
 - An empty own.audio library now says how books get in: own.audio has none of its own. Home shows **Add Your Audiobooks** with **Upload from This Phone/Tablet** (the Import screen, off where the account may not upload), **Narrate an Ebook…** where the server offers it, and the web app (app.own.audio on the hosted service, the server's own address otherwise) with **Open** and **Send Link** to its `/audiobooks/upload` page. With books, **Upload an Audiobook** stays under the greeting. Home reloads when an import or a narration finishes. The welcome screen says the same in one line. English and Czech; as book-ios 1.0.5.
 
 ## [1.0.3] - 2026-12-01

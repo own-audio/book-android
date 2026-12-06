@@ -1,0 +1,1 @@
+Novinka: prázdná knihovna teď ukáže, jak do ní dostat audioknihy: nahrát je z telefonu nebo tabletu, nechat namluvit e-knihu, pokud to server nabízí, nebo je přidat na webu z počítače, s odkazem, který si tam pošlete. Připomínky: hello@own.audio
