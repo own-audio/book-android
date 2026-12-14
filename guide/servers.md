@@ -85,6 +85,11 @@ Everyone in the family can then listen to it, each from their own position. **Ke
 takes it back. Shared books have a people badge on their covers, and **Shared with the family**
 on their page.
 
+The family's admin can choose who may listen. For the admin, **Share with the Family** opens
+**Who Can Listen** instead of sharing with everyone, and a shared book has **Who Can Listen** in
+its **⋮** menu. Tick the members who may listen, or **Everyone** or **Nobody**, then **Save**.
+Admins can always listen, so they aren't listed.
+
 **Family**, on the server's page, shows:
 
 - **Members**: everyone in the family, with **Admin** for the family's admin and **Invited**

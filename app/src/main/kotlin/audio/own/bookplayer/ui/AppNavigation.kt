@@ -309,7 +309,7 @@ private fun AppNavHost(container: AppContainer, nav: NavHostController) {
 @Composable
 private fun ImportRoute(container: AppContainer, serverId: String, onClose: () -> Unit) {
     val vm = viewModel {
-        audio.own.bookplayer.imports.ImportBookViewModel(serverId, container.importReader, container.imports) {
+        audio.own.bookplayer.imports.ImportBookViewModel(serverId, container.importReader, container.imports, familyClient = container.servers.client(serverId)) {
             container.network.state.value.let { it.connected && it.metered }
         }
     }
@@ -329,6 +329,9 @@ private fun ImportRoute(container: AppContainer, serverId: String, onClose: () -
             onAuthor = vm::setAuthor,
             onNarrator = vm::setNarrator,
             onVisibility = vm::setVisibility,
+            onChooseListeners = vm::chooseListeners,
+            onDismissListeners = vm::dismissListeners,
+            listenerChoices = vm::listenerChoices,
             onAdd = vm::addToLibrary,
             onConfirmMobile = vm::start,
             onDismissMobile = vm::dismissMobile,

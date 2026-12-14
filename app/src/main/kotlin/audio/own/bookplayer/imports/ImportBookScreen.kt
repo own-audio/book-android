@@ -44,12 +44,20 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import audio.own.book.library.ImportMetadata
 import audio.own.book.library.Visibility
+import audio.own.core.designsystem.components.ListenerChoice
+import audio.own.core.designsystem.components.ListenerChoices
+import audio.own.core.designsystem.components.WhoCanListenSheet
+import audio.own.kit.ownaudio.MediaKind
+import audio.own.kit.ownaudio.OwnAudioClient
+import audio.own.kit.ownaudio.family
+import audio.own.kit.ownaudio.groupAudience
 import audio.own.bookplayer.R
 import audio.own.bookplayer.app.UiText
 import audio.own.bookplayer.app.text
@@ -78,6 +86,13 @@ data class ImportFormState(
     val author: String = "",
     val narrator: String = "",
     val visibility: Visibility = Visibility.PRIVATE,
+    /** The family's admin on own.audio: The Family opens Who Can Listen. */
+    val canChooseListeners: Boolean = false,
+    val choosingListeners: Boolean = false,
+    /** Those ticked in Who Can Listen; null when not chosen (the whole family). */
+    val listeners: List<ListenerChoice>? = null,
+    /** How many members Who Can Listen listed, to say "Everyone". */
+    val memberCount: Int = 0,
     val cover: ByteArray? = null,
     val reading: Boolean = false,
     val starting: Boolean = false,
@@ -100,11 +115,29 @@ class ImportBookViewModel(
     private val serverId: String,
     private val reader: ImportReader,
     private val imports: BookImports,
+    /** own.audio's client for the server, for who in the family may listen. */
+    private val familyClient: OwnAudioClient? = null,
     private val isMetered: () -> Boolean,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ImportFormState())
     val state: StateFlow<ImportFormState> = _state.asStateFlow()
     private val taken = mutableSetOf<String>()
+
+    init {
+        val client = familyClient
+        if (client != null) {
+            viewModelScope.launch {
+                val admin = try {
+                    client.family().me.role == "admin"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                _state.update { it.copy(canChooseListeners = admin) }
+            }
+        }
+    }
 
     fun addDocuments(uris: List<String>) = read { reader.documents(uris, wantArtwork = _state.value.cover == null) }
 
@@ -148,7 +181,29 @@ class ImportBookViewModel(
     fun setTitle(value: String) = _state.update { it.copy(title = value) }
     fun setAuthor(value: String) = _state.update { it.copy(author = value) }
     fun setNarrator(value: String) = _state.update { it.copy(narrator = value) }
-    fun setVisibility(value: Visibility) = _state.update { it.copy(visibility = value) }
+    /** For the family's admin, The Family asks who in it first; it is chosen once that is saved. */
+    fun setVisibility(value: Visibility) = _state.update {
+        when {
+            value == Visibility.FAMILY && it.canChooseListeners -> it.copy(choosingListeners = true)
+            value == Visibility.PRIVATE -> it.copy(visibility = value, listeners = null)
+            else -> it.copy(visibility = value)
+        }
+    }
+
+    fun chooseListeners() = _state.update { it.copy(choosingListeners = true) }
+
+    fun dismissListeners() = _state.update { it.copy(choosingListeners = false) }
+
+    /** The members to tick for a book not made yet; saving only keeps the choice for the import. */
+    suspend fun listenerChoices(): ListenerChoices {
+        val client = familyClient ?: throw IllegalStateException("not own.audio")
+        val audience = client.groupAudience(MediaKind.AUDIOBOOK, emptyList(), emptyList())
+        val choices = audience.choices.map { ListenerChoice(it.member.userId, it.member.name, false) }
+        val ticked = _state.value.listeners?.map { it.id }?.toSet() ?: choices.map { it.id }.toSet()
+        return ListenerChoices(choices, ticked, itemCount = 1, sharesFirst = true) { allowed ->
+            _state.update { s -> s.copy(visibility = Visibility.FAMILY, listeners = choices.filter { it.id in allowed }, memberCount = choices.size) }
+        }
+    }
 
     fun setCover(uri: String) {
         viewModelScope.launch { reader.picture(uri)?.let { bytes -> _state.update { it.copy(cover = bytes) } } }
@@ -177,6 +232,7 @@ class ImportBookViewModel(
                         authors = ImportMetadata.names(s.author),
                         narrators = ImportMetadata.names(s.narrator),
                         visibility = s.visibility,
+                        listeners = s.listeners?.takeIf { s.visibility == Visibility.FAMILY }?.map { it.id },
                         cover = s.cover,
                         files = s.files,
                     ),
@@ -236,6 +292,9 @@ class ImportFormActions(
     val onAdd: () -> Unit,
     val onConfirmMobile: () -> Unit,
     val onDismissMobile: () -> Unit,
+    val onChooseListeners: () -> Unit = {},
+    val onDismissListeners: () -> Unit = {},
+    val listenerChoices: suspend () -> ListenerChoices = { throw IllegalStateException() },
 )
 
 @Composable
@@ -305,6 +364,24 @@ fun ImportBookContent(state: ImportFormState, actions: ImportFormActions) {
                     }
                 }
             }
+            val listeners = state.listeners
+            if (state.visibility == Visibility.FAMILY && listeners != null) {
+                RowDivider()
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = Tokens.minTarget).clickable(onClick = actions.onChooseListeners)
+                        .padding(horizontal = Tokens.Spacing.lg, vertical = Tokens.Spacing.sm).testTag("import.listeners"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md),
+                ) {
+                    Text(stringResource(SR.string.who_can_listen))
+                    val summary = when {
+                        listeners.isEmpty() -> stringResource(SR.string.who_can_listen_nobody)
+                        listeners.size == state.memberCount -> stringResource(SR.string.who_can_listen_everyone)
+                        else -> listeners.joinToString(", ") { it.name }
+                    }
+                    Text(summary, color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
+                }
+            }
         }
         state.error?.let { ErrorLine(it.text(), Modifier.padding(horizontal = Tokens.Spacing.xl, vertical = Tokens.Spacing.sm)) }
         Section(header = null, footer = stringResource(R.string.import_footer)) {
@@ -319,6 +396,9 @@ fun ImportBookContent(state: ImportFormState, actions: ImportFormActions) {
                 )
             }
         }
+    }
+    if (state.choosingListeners) {
+        WhoCanListenSheet(state.title.ifBlank { stringResource(R.string.import_a_book) }, load = actions.listenerChoices, onDismiss = actions.onDismissListeners, onSaved = {})
     }
     state.askMobile?.let { bytes ->
         AlertDialog(

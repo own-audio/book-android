@@ -316,6 +316,7 @@ private fun TabHost(
                         val catalogue = (container.sources.source(serverId) as? audio.own.book.library.ChangeFeedCatalogue)?.allProgress()?.get(id)
                         listOfNotNull(mine, catalogue).maxByOrNull { it.updatedAt }
                     },
+                    familyClient = container.servers.client(serverId),
                 )
             }
             val state by vm.state.collectAsStateWithLifecycle()
@@ -344,6 +345,7 @@ private fun TabHost(
                 menu = audio.own.bookplayer.book.BookMenuActions(
                     onToggleFavourite = vm::toggleFavourite,
                     onShare = vm::setShared,
+                    listenerChoices = vm::listenerChoices,
                     onFinished = vm::setFinished,
                     onResetProgress = vm::resetProgress,
                     onRenameBookmark = vm::renameBookmark,

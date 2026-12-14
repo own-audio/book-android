@@ -53,6 +53,8 @@ data class ImportDraft(
     /** A picture chosen or taken from a file's tags; written into the import's folder. */
     val cover: ByteArray?,
     val files: List<PickedFile>,
+    /** With [Visibility.FAMILY]: only these members may listen; null for the whole family. */
+    val listeners: List<String>? = null,
 )
 
 /** Every import with the bytes sent so far of the files going up now. */
@@ -88,6 +90,8 @@ class BookImports(
     private val onImported: (serverId: String, book: Book) -> Unit = { _, _ -> },
     /** The server said this account may not upload: the + goes. */
     private val onRefused: (serverId: String) -> Unit = {},
+    /** Shares a made book with only [allowed] of the family (the admin's choice at import). */
+    private val shareWith: suspend (serverId: String, bookId: String, allowed: Set<String>) -> Unit = { _, _, _ -> },
     private val clock: Clock = Clock.systemUTC(),
 ) {
     private val index = ImportIndex(File(directory, "index.json"))
@@ -119,6 +123,7 @@ class BookImports(
             authors = draft.authors,
             narrators = draft.narrators,
             visibility = draft.visibility.wire,
+            listeners = draft.listeners.takeIf { draft.visibility == Visibility.FAMILY },
             cover = cover,
             files = draft.files.map { ImportFile(UUID.randomUUID().toString(), it.fileName, it.title, it.contentType, it.sizeBytes, it.uri) },
             startedAtMs = clock.millis(),
@@ -192,12 +197,16 @@ class BookImports(
                 record = update(importId) { it.replacing(file.copy(uploaded = true)) } ?: return Outcome.DONE
                 _state.update { it.copy(sent = it.sent - file.id) }
             }
+            // Chosen members only: made private, then shared with them, so it never passes through everyone.
+            val listeners = record.listeners
+            val visibility = if (listeners != null) Visibility.PRIVATE else Visibility.of(record.visibility) ?: Visibility.PRIVATE
             val book = uploader.createBook(
-                NewBookDetails(record.title, record.authors, record.narrators, record.description, Visibility.of(record.visibility) ?: Visibility.PRIVATE),
+                NewBookDetails(record.title, record.authors, record.narrators, record.description, visibility),
                 coverUploadId = record.cover?.uploadId,
                 files = record.files.map { ImportedFile(it.uploadId ?: throw SourceException.Unreadable, it.fileName, it.title) },
                 importId = record.id,
             )
+            if (listeners != null) shareWith(record.serverId, book.id, listeners.toSet())
             update(importId) { it.copy(bookId = book.id, failure = null) }
             log.info("imports", "import $importId made book ${book.id}")
             finish(importId)

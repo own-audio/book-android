@@ -70,7 +70,49 @@ class ImportBookViewModelTest {
         dir.deleteRecursively()
     }
 
-    private fun form() = ImportBookViewModel("s1", reader, imports) { metered }
+    private fun form(familyClient: audio.own.kit.ownaudio.OwnAudioClient? = null) = ImportBookViewModel("s1", reader, imports, familyClient) { metered }
+
+    @Test
+    fun `for the family's admin The Family asks who in it, and the import keeps the choice`() = runBlocking {
+        val server = mockwebserver3.MockWebServer()
+        server.dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: mockwebserver3.RecordedRequest): mockwebserver3.MockResponse {
+                val body = when (request.url.encodedPath) {
+                    "/api/v2/family" -> """{"id":"f","name":"F","me":{"user_id":"u1","role":"admin"}}"""
+                    "/api/v2/family/members" -> """[{"user_id":"u1","display_name":"Me","role":"admin"},{"user_id":"jana","display_name":"Jana"},{"user_id":"petr","display_name":"Petr"}]"""
+                    else -> """{"user_id":"x","policies":[],"grants":[]}"""
+                }
+                return mockwebserver3.MockResponse.Builder().addHeader("Content-Type", "application/json").body(body).build()
+            }
+        }
+        server.start()
+        try {
+            val client = audio.own.kit.ownaudio.OwnAudioClient(
+                server.url("/").toString(), okhttp3.OkHttpClient(), "own.audio Books/0.0 (Android test)",
+                audio.own.kit.ownaudio.TokenSession(audio.own.kit.ownaudio.Tokens("t", "r", java.time.Instant.now().plusSeconds(3600), "")),
+            )
+            val vm = form(client)
+            eventually { vm.state.value.canChooseListeners }
+            vm.addDocuments(listOf("content://d/1"))
+            eventually { vm.state.value.files.size == 1 }
+            vm.setVisibility(Visibility.FAMILY)
+            assertTrue(vm.state.value.choosingListeners)
+            assertEquals("not chosen until saved", Visibility.PRIVATE, vm.state.value.visibility)
+            val choices = vm.listenerChoices()
+            assertEquals(listOf("Jana", "Petr"), choices.choices.map { it.name })
+            assertEquals(setOf("jana", "petr"), choices.allowed)
+            choices.save(setOf("jana"))
+            vm.dismissListeners()
+            assertEquals(Visibility.FAMILY, vm.state.value.visibility)
+            vm.addToLibrary()
+            eventually { vm.state.value.done }
+            val record = imports.state.value.records.values.single()
+            assertEquals("family", record.visibility)
+            assertEquals(listOf("jana"), record.listeners)
+        } finally {
+            server.close()
+        }
+    }
 
     @Test
     fun `the first file's tags fill the form, and the same file twice is one`() = runBlocking {

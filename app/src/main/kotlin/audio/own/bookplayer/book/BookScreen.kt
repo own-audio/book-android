@@ -90,6 +90,12 @@ import audio.own.book.library.Chapter
 import audio.own.book.library.ListeningProgress
 import audio.own.book.library.SeriesRef
 import audio.own.book.library.Visibility
+import audio.own.kit.ownaudio.GroupState
+import audio.own.kit.ownaudio.MediaKind
+import audio.own.kit.ownaudio.OwnAudioClient
+import audio.own.kit.ownaudio.family
+import audio.own.kit.ownaudio.groupAudience
+import audio.own.kit.ownaudio.saveGroupAudience
 import audio.own.bookplayer.R
 import audio.own.bookplayer.app.Load
 import audio.own.bookplayer.app.UiText
@@ -108,6 +114,9 @@ import audio.own.bookplayer.player.BookmarkActions
 import audio.own.bookplayer.player.BookmarkRow
 import audio.own.bookplayer.ui.Page
 import audio.own.core.designsystem.components.ErrorAlert
+import audio.own.core.designsystem.components.ListenerChoice
+import audio.own.core.designsystem.components.ListenerChoices
+import audio.own.core.designsystem.components.WhoCanListenSheet
 import audio.own.core.designsystem.components.LoadStateView
 import audio.own.core.designsystem.components.NowPlayingIndicator
 import audio.own.core.designsystem.theme.LocalPalette
@@ -129,6 +138,8 @@ data class BookState(
     val canFavourite: Boolean = false,
     /** The listener's own book on a server with households: Share with the Family / Keep to Myself. */
     val canShare: Boolean = false,
+    /** The family's admin on own.audio, online: Who Can Listen (and Share opens it). */
+    val canChooseListeners: Boolean = false,
     /** Bookmarks are online only. */
     val offline: Boolean = false,
     val error: UiText? = null,
@@ -156,6 +167,8 @@ class BookViewModel(
      * can't be asked, and taken over the server's when it is newer (not sent yet).
      */
     private val keptProgress: suspend () -> ListeningProgress? = { null },
+    /** own.audio's client for the book's server, for who in the family may listen; null elsewhere. */
+    private val familyClient: OwnAudioClient? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(
         BookState(book = known?.let { Load.Loaded(it) } ?: Load.Loading, canFavourite = Capability.FAVOURITES in source?.capabilities.orEmpty()).withSharing(known),
@@ -191,6 +204,43 @@ class BookViewModel(
                 }
             }
             refresh()
+            checkFamilyAdmin()
+        }
+    }
+
+    private suspend fun checkFamilyAdmin() {
+        val client = familyClient ?: return
+        if (isOffline() || _state.value.canChooseListeners) return
+        val admin = try {
+            client.family().me.role == "admin"
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        _state.update { it.copy(canChooseListeners = admin) }
+    }
+
+    /**
+     * Who Can Listen to this book: the members and what their rules say now. Saving a book of the
+     * listener's own that isn't shared shares it first, only with those ticked.
+     */
+    suspend fun listenerChoices(): ListenerChoices {
+        val client = familyClient ?: throw IllegalStateException("not own.audio")
+        val book = book ?: throw IllegalStateException("no book")
+        val shared = book.visibility == Visibility.FAMILY
+        val audience = client.groupAudience(MediaKind.AUDIOBOOK, if (shared) listOf(bookId) else emptyList(), if (shared) emptyList() else listOf(bookId))
+        return ListenerChoices(
+            choices = audience.choices.map { ListenerChoice(it.member.userId, it.member.name, it.state == GroupState.SOME) },
+            allowed = audience.initiallyAllowed,
+            itemCount = 1,
+            sharesFirst = !shared,
+        ) { allowed ->
+            client.saveGroupAudience(audience, allowed) { (source as? BookSharing ?: throw IllegalStateException("can't share")).setShared(bookId, true) }
+            if (!shared) {
+                _state.update { s -> s.copy(book = (s.book as? Load.Loaded)?.let { Load.Loaded(it.value.copy(visibility = Visibility.FAMILY)) } ?: s.book) }
+                onShared()
+            }
         }
     }
 
@@ -318,6 +368,8 @@ class BookViewModel(
 data class BookMenuActions(
     val onToggleFavourite: () -> Unit = {},
     val onShare: (Boolean) -> Unit = {},
+    /** Who Can Listen, for the family's admin. */
+    val listenerChoices: (suspend () -> ListenerChoices)? = null,
     val onFinished: (Boolean) -> Unit = {},
     val onResetProgress: () -> Unit = {},
     val onRenameBookmark: (Bookmark, String) -> Unit = { _, _ -> },
@@ -344,6 +396,7 @@ fun BookContent(
     val loaded = (state.book as? Load.Loaded)?.value
     var open by remember { mutableStateOf(false) }
     var confirmingReset by rememberSaveable { mutableStateOf(false) }
+    var choosingListeners by remember { mutableStateOf(false) }
     Page(
         title = loaded?.title.orEmpty(),
         onBack = onBack,
@@ -352,7 +405,7 @@ fun BookContent(
                 Box {
                     IconButton(onClick = { open = true }, modifier = Modifier.testTag("book.more")) { Icon(Icons.Filled.MoreVert, stringResource(SR.string.more)) }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                        BookMenuItems(loaded, state, menu, onResetAsked = { confirmingReset = true }, onClose = { open = false })
+                        BookMenuItems(loaded, state, menu, onResetAsked = { confirmingReset = true }, onClose = { open = false }, onChooseListeners = { choosingListeners = true })
                     }
                 }
             }
@@ -364,16 +417,21 @@ fun BookContent(
         Spacer(Modifier.height(contentPadding.calculateBottomPadding()))
     }
     if (confirmingReset) ResetProgressDialog(onReset = { confirmingReset = false; menu.onResetProgress() }, onDismiss = { confirmingReset = false })
+    val choices = menu.listenerChoices
+    if (choosingListeners && loaded != null && choices != null) {
+        WhoCanListenSheet(loaded.title, load = choices, onDismiss = { choosingListeners = false }, onSaved = {})
+    }
     state.error?.let { ErrorAlert(it.text(), onDismissError) }
 }
 
 /**
  * The book menu (book-ios `BookDetailView`): Add to Favorites / Remove Favorite where the server
- * keeps them, Share with the Family / Keep to Myself for the owner, Mark as Finished / Not
- * Finished, and Reset Progress once there is a position.
+ * keeps them, Share with the Family / Keep to Myself for the owner, Who Can Listen for the
+ * family's admin on own.audio, Mark as Finished / Not Finished, and Reset Progress once there is
+ * a position.
  */
 @Composable
-fun BookMenuItems(book: Book, state: BookState, menu: BookMenuActions, onResetAsked: () -> Unit, onClose: () -> Unit) {
+fun BookMenuItems(book: Book, state: BookState, menu: BookMenuActions, onResetAsked: () -> Unit, onClose: () -> Unit, onChooseListeners: () -> Unit = {}) {
     val palette = LocalPalette.current
     if (state.canFavourite) {
         DropdownMenuItem(
@@ -387,8 +445,20 @@ fun BookMenuItems(book: Book, state: BookState, menu: BookMenuActions, onResetAs
         DropdownMenuItem(
             text = { Text(stringResource(if (shared) R.string.keep_to_myself else R.string.share_with_family)) },
             leadingIcon = { Icon(if (shared) Icons.Filled.PersonOutline else Icons.Filled.Group, null) },
-            onClick = { onClose(); menu.onShare(!shared) },
+            onClick = {
+                onClose()
+                // A family admin chooses who in the family; anyone else shares with all of it.
+                if (!shared && state.canChooseListeners) onChooseListeners() else menu.onShare(!shared)
+            },
             modifier = Modifier.testTag("book.share"),
+        )
+    }
+    if (state.canChooseListeners && book.visibility == Visibility.FAMILY) {
+        DropdownMenuItem(
+            text = { Text(stringResource(SR.string.who_can_listen)) },
+            leadingIcon = { Icon(Icons.Filled.Group, null) },
+            onClick = { onClose(); onChooseListeners() },
+            modifier = Modifier.testTag("book.listeners"),
         )
     }
     if (state.progress?.finished == true) {

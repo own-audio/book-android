@@ -125,7 +125,24 @@ class BookImportsTest {
     )
 
     /** A fresh manager over the same folder: what a restarted app has. */
-    private fun imports() = BookImports(dir, { if (it == "s1") source else null }, access, scheduler, AppLog(null, echo = false), onImported = { _, book -> made += book.id }, onRefused = { refused += it })
+    private val sharedWith = java.util.concurrent.CopyOnWriteArrayList<Triple<String, String, Set<String>>>()
+
+    private fun imports() = BookImports(
+        dir, { if (it == "s1") source else null }, access, scheduler, AppLog(null, echo = false),
+        onImported = { _, book -> made += book.id }, onRefused = { refused += it },
+        shareWith = { serverId, bookId, allowed -> sharedWith += Triple(serverId, bookId, allowed) },
+    )
+
+    @Test
+    fun `chosen members only - the book is made private, then shared with them`() = runBlocking {
+        val imports = imports()
+        val record = imports.start(draft(listOf(picked(1))).copy(listeners = listOf("jana")))
+        assertEquals(listOf("jana"), record.listeners)
+        assertEquals(BookImports.Outcome.DONE, imports.run(record.id))
+        assertTrue(of("POST /api/v2/books").single().body!!.utf8().contains(""""visibility":"private""""))
+        assertEquals(listOf(Triple("s1", "b9", setOf("jana"))), sharedWith)
+        assertEquals(listOf("b9"), made)
+    }
 
     private fun picked(n: Int, title: String? = null) = PickedFile("content://docs/$n", "$n - Part.mp3", title, null, null, 1_000L * n, documents["content://docs/$n"]!!.size.toLong(), "audio/mpeg", grant = "content://tree/folder")
 

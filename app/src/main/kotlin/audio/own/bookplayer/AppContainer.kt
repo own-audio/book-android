@@ -11,6 +11,10 @@ import audio.own.core.servers.OfflineSwitch
 import audio.own.core.servers.PreferencesAddressMemory
 import audio.own.core.servers.ServerStore
 import audio.own.kit.ownaudio.AnswerCache
+import audio.own.kit.ownaudio.MediaKind
+import audio.own.kit.ownaudio.groupAudience
+import audio.own.kit.ownaudio.saveGroupAudience
+import audio.own.kit.ownaudio.setBookVisibility
 import audio.own.kit.ownaudio.OwnAudioClient
 import audio.own.kit.ownaudio.TokenSessions
 import audio.own.bookplayer.app.AppLog
@@ -308,6 +312,12 @@ class AppContainer(context: Context) {
         log = log,
         onImported = { serverId, _ -> catchUp(serverId) },
         onRefused = { addBookRights.refused(it) },
+        shareWith = { serverId, bookId, allowed ->
+            servers.state.first { it.loaded }
+            val client = servers.client(serverId) ?: throw audio.own.book.library.SourceException.NotFound
+            val audience = client.groupAudience(MediaKind.AUDIOBOOK, emptyList(), listOf(bookId))
+            client.saveGroupAudience(audience, allowed) { client.setBookVisibility(bookId, audio.own.book.library.Visibility.FAMILY.wire) }
+        },
     )
 
     /** Ebooks read aloud by hosted own.audio servers (B11). */

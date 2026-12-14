@@ -67,6 +67,11 @@ data class ImportRecord(
     val description: String? = null,
     /** `private` or `family`. */
     val visibility: String = "private",
+    /**
+     * With `family`: only these members may listen, chosen by the family's admin. The book is
+     * made private and then shared with them. Null: the whole family.
+     */
+    val listeners: List<String>? = null,
     val cover: ImportFile? = null,
     val files: List<ImportFile>,
     val startedAtMs: Long,

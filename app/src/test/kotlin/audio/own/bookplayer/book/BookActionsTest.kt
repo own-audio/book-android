@@ -219,6 +219,47 @@ class BookActionsTest {
         assertFalse("no households on this server", BookViewModel(FakeBookSource(), "b1", Samples.pride.copy(ownerId = "me")).state.value.canShare)
     }
 
+    @Test
+    fun theFamilysAdminChoosesWhoCanListenAndAPrivateBookIsSharedFirst() = runBlocking {
+        val requests = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val server = mockwebserver3.MockWebServer()
+        server.dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: mockwebserver3.RecordedRequest): mockwebserver3.MockResponse {
+                requests += "${request.method} ${request.url.encodedPath} ${request.body?.utf8().orEmpty()}".trim()
+                val body = when (request.url.encodedPath) {
+                    "/api/v2/family" -> """{"id":"f","name":"F","me":{"user_id":"me","role":"admin"}}"""
+                    "/api/v2/family/members" -> """[{"user_id":"me","display_name":"Me","role":"admin"},{"user_id":"jana","display_name":"Jana"}]"""
+                    else -> """{"user_id":"jana","policies":[],"grants":[]}"""
+                }
+                return mockwebserver3.MockResponse.Builder().code(if (request.method == "PUT") 204 else 200).addHeader("Content-Type", "application/json").body(if (request.method == "PUT") "" else body).build()
+            }
+        }
+        server.start()
+        try {
+            val client = audio.own.kit.ownaudio.OwnAudioClient(
+                server.url("/").toString(), okhttp3.OkHttpClient(), "own.audio Books/0.0 (Android test)",
+                audio.own.kit.ownaudio.TokenSession(audio.own.kit.ownaudio.Tokens("t", "r", java.time.Instant.now().plusSeconds(3600), "")),
+            )
+            val source = SharingFakeSource()
+            var synced = 0
+            val vm = BookViewModel(source, "b1", onShared = { synced++ }, familyClient = client)
+            eventually { vm.state.value.canChooseListeners }
+            vm.setShared(false)
+            eventually { source.shared.size == 1 }
+            val choices = vm.listenerChoices()
+            assertEquals(listOf("Jana"), choices.choices.map { it.name })
+            assertTrue(choices.sharesFirst)
+            assertEquals("a private book: nobody hears it yet", emptySet<String>(), choices.allowed)
+            choices.save(emptySet())
+            assertEquals(listOf("b1" to false, "b1" to true), source.shared)
+            assertEquals(Visibility.FAMILY, vm.loaded().visibility)
+            assertTrue(requests.last().startsWith("""PUT /api/v1/family/members/jana/grants {"allow":[],"deny":["b1"],"media_kind":"audiobook"}"""))
+            assertFalse("not an admin elsewhere", BookViewModel(source, "b1").state.value.canChooseListeners)
+        } finally {
+            server.close()
+        }
+    }
+
     // endregion
 
     // region Continue from ‹device›?

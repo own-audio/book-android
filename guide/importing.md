@@ -26,7 +26,9 @@ opens **Add a Book**: choose **Import Audio Files…**.) The **Import a Book** s
 3. Under **Book**, the app fills in **Title**, **Author** and the **Cover** from the first
    file's tags. Change them if you like; **Narrator** can be added too. Separate several
    authors or narrators with a semicolon. Tap **Cover** to choose a picture from your photos.
-4. **Who sees it**: **Just Me** (default) or **The family**.
+4. **Who sees it**: **Just Me** (default) or **The family**. For the family's admin, **The
+   family** asks **Who Can Listen** first; the choice shows under it and can be changed there.
+   The book is shared with those members once it is uploaded.
 5. Tap **Add to Library**.
 
 If you are on mobile data and the files are larger than 100 MB, the app asks first: **Upload …
