@@ -1,0 +1,1 @@
+Novinka pro správce rodiny na serveru own.audio: vyberte, kdo z rodiny smí poslouchat knihu, i hned při jejím importu. Zaškrtněte členy, nebo Všichni či Nikdo. Připomínky: hello@own.audio

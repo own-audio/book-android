@@ -5,6 +5,8 @@ All notable changes to own.audio Books for Android. The format follows
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-14
+
 ### Added
 
 - **Who Can Listen** on own.audio, for the family's admin: which members may listen to a book, a tick each, **Everyone** or **Nobody**. On the book page the admin's **Share with the Family** opens it instead of sharing with everyone (the book is shared on saving, only with those ticked), and a shared book has it in the **⋮** menu. In **Import a Book**, **The family** opens it too; the import makes the book private and shares it with the chosen members once it is made. It writes the server's per-member exceptions with `GET /api/v1/family/members/{id}/access` read fresh before each `PUT /api/v1/family/members/{id}/grants`, keeping each member's other exceptions and storing only what differs from their default. These two calls are the app's only `/api/v1` ones: the server keeps per-member access on v1 by design. Admins, members not active and pending invitations aren't listed. Not on Audiobookshelf.

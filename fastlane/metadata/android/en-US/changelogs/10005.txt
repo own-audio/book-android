@@ -1,0 +1,1 @@
+New for the family's admin on an own.audio server: choose who in the family may listen to a book, also right when you import it. Tick members, or Everyone or Nobody. Feedback: hello@own.audio
